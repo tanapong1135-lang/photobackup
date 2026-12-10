@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photo Backup</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 12h14l-4.5-6-3 4-2-2.5L5 17Zm2.5-6a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z"/>
+        </svg>
+        <span>Photo Backup</span>
+      </div>
+      <div class="who" id="who" hidden>
+        <span id="whoEmail"></span>
+        <button class="ghost" id="logoutBtn" type="button">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="authView" class="card auth" hidden>
+        <div class="tabs">
+          <button type="button" class="tab active" data-mode="login">เข้าสู่ระบบ</button>
+          <button type="button" class="tab" data-mode="register">สมัครใหม่</button>
+        </div>
+        <form id="authForm">
+          <label>
+            อีเมล
+            <input id="email" type="email" autocomplete="username" required />
+          </label>
+          <label>
+            รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)
+            <input id="password" type="password" autocomplete="current-password" required minlength="8" />
+          </label>
+          <button class="primary" type="submit" id="authSubmit">เข้าสู่ระบบ</button>
+          <p class="msg" id="authMsg" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="appView" hidden>
+        <div class="card drop" id="drop">
+          <input id="fileInput" type="file" accept="image/*,video/*" multiple hidden />
+          <p><strong>ลากรูปมาวางที่นี่</strong> หรือ</p>
+          <button class="primary" id="pickBtn" type="button">เลือกรูปจากเครื่อง</button>
+          <p class="hint">รูปจะถูกเก็บไว้ในโฟลเดอร์ media ของ Home Assistant</p>
+          <ul id="queue" class="queue"></ul>
+        </div>
+
+        <div class="stats">
+          <span id="usage"></span>
+          <button class="ghost" id="refreshBtn" type="button">รีเฟรช</button>
+        </div>
+
+        <div id="grid" class="grid"></div>
+        <p id="empty" class="hint center" hidden>ยังไม่มีรูป</p>
+        <div class="center">
+          <button class="ghost" id="moreBtn" type="button" hidden>โหลดเพิ่ม</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
