@@ -7,6 +7,14 @@ const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'photobackup.token';
 const EMAIL_KEY = 'photobackup.email';
 
+// Behind the Home Assistant ingress proxy this page opens under a prefix such as
+// /api/hassio_ingress/<token>/. An absolute /api/... URL would miss the add-on.
+const BASE = location.pathname.replace(/\/+$/, '');
+
+function apiUrl(path) {
+  return BASE + (path.charAt(0) === '/' ? path : '/' + path);
+}
+
 let token = localStorage.getItem(TOKEN_KEY) || '';
 let mode = 'login';
 let cursor = null;
@@ -15,7 +23,7 @@ let uploading = 0;
 function api(path, options = {}) {
   const headers = Object.assign({}, options.headers || {});
   if (token) headers.Authorization = `Bearer ${token}`;
-  return fetch(path, Object.assign({}, options, { headers }));
+  return fetch(apiUrl(path), Object.assign({}, options, { headers }));
 }
 
 function setMsg(text, ok) {
@@ -62,13 +70,13 @@ function tile(photo) {
 
   if (photo.mime.startsWith('video/')) {
     const video = document.createElement('video');
-    video.src = photo.url;
+    video.src = apiUrl(photo.url);
     video.muted = true;
     video.preload = 'metadata';
     wrap.appendChild(video);
   } else {
     const img = document.createElement('img');
-    img.src = photo.url;
+    img.src = apiUrl(photo.url);
     img.alt = photo.name;
     img.loading = 'lazy';
     img.decoding = 'async';
@@ -79,7 +87,7 @@ function tile(photo) {
   tools.className = 'tools';
 
   const open = document.createElement('a');
-  open.href = photo.url;
+  open.href = apiUrl(photo.url);
   open.target = '_blank';
   open.rel = 'noopener';
   open.textContent = 'เปิด';
@@ -180,13 +188,13 @@ $('authForm').addEventListener('submit', async (event) => {
   $('authSubmit').disabled = true;
   setMsg('');
   try {
-    const res = await fetch(`/api/auth/${mode === 'login' ? 'login' : 'register'}`, {
+    const res = await fetch(apiUrl(`/api/auth/${mode === 'login' ? 'login' : 'register'}`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'ไม่สำเร็จ');
+    if (!res.ok) throw new Error(data.error || `ไม่สำเร็จ (HTTP ${res.status})`);
     token = data.token;
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(EMAIL_KEY, data.user.email);
