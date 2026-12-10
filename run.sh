@@ -13,4 +13,4 @@ if [ -f /data/options.json ]; then
 fi
 
 echo "[photobackup] starting on port ${PORT}, media: ${MEDIA_DIR}, max upload: ${MAX_UPLOAD_MB} MB"
-exec node /app/src/server.js
+exec node /app/server.js

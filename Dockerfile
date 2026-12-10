@@ -4,9 +4,7 @@ FROM ${BUILD_FROM}
 RUN apk add --no-cache nodejs
 
 WORKDIR /app
-COPY server/package.json /app/package.json
-COPY server/src /app/src
-COPY server/public /app/public
+COPY . /app
 
 COPY run.sh /run.sh
 RUN chmod a+x /run.sh

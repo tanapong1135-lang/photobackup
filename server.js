@@ -20,7 +20,9 @@ const PORT = Number(process.env.PORT || 8099);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', '.dev-data');
 const MEDIA_DIR = process.env.MEDIA_DIR || path.join(__dirname, '..', '..', '.dev-media');
 const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB || 100) * 1024 * 1024;
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+// All add-on files sit in one folder next to this file.
+const PUBLIC_DIR = __dirname;
+const PUBLIC_FILES = new Set(['/index.html', '/app.js', '/style.css', '/icon.svg']);
 
 const MIME_BY_EXT = {
   '.jpg': 'image/jpeg',
@@ -290,6 +292,7 @@ const STATIC_TYPES = {
 async function serveStatic(res, pathname) {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  if (!PUBLIC_FILES.has(rel)) return fail(res, 404, 'not found');
   const file = path.join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR)) return fail(res, 403, 'forbidden');
   try {
