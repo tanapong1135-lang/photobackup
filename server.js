@@ -16,6 +16,7 @@ const { Transform } = require('node:stream');
 const { Store } = require('./store');
 const { hashPassword, verifyPassword, signToken, readToken } = require('./auth');
 
+const VERSION = '0.1.4';
 const PORT = Number(process.env.PORT || 8099);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', '.dev-data');
 const MEDIA_DIR = process.env.MEDIA_DIR || path.join(__dirname, '..', '..', '.dev-media');
@@ -156,9 +157,12 @@ async function handleRegister(req, res) {
 async function handleLogin(req, res) {
   const body = await readJsonBody(req);
   const user = store.userByEmail(body.email);
-  if (!user || !verifyPassword(String(body.password || ''), user.passwordHash)) {
-    return fail(res, 401, 'wrong email or password');
-  }
+  const password = String(body.password || '');
+  // Phone keyboards and autofill often add a space at the end. Accept the
+  // text as typed, then the trimmed text.
+  const ok = user && (verifyPassword(password, user.passwordHash)
+    || (password !== password.trim() && verifyPassword(password.trim(), user.passwordHash)));
+  if (!ok) return fail(res, 401, 'wrong email or password');
   return json(res, 200, { token: signToken(user, store.data.secret), user: publicUser(user) });
 }
 
@@ -362,7 +366,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    if (pathname === '/api/health') return json(res, 200, { ok: true, version: '0.1.3' });
+    if (pathname === '/api/health') return json(res, 200, { ok: true, version: VERSION });
     if (pathname === '/api/auth/register' && method === 'POST') return await handleRegister(req, res);
     if (pathname === '/api/auth/login' && method === 'POST') return await handleLogin(req, res);
 

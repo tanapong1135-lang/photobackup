@@ -4,12 +4,14 @@
 // Home Assistant ingress proxy.
 
 const $ = (id) => document.getElementById(id);
+const PAGE_VERSION = '0.1.4';
 const TOKEN_KEY = 'photobackup.token';
 const EMAIL_KEY = 'photobackup.email';
 
 // Behind the Home Assistant ingress proxy this page opens under a prefix such as
 // /api/hassio_ingress/<token>/. An absolute /api/... URL would miss the add-on.
-const BASE = location.pathname.replace(/\/+$/, '');
+// A page opened as .../index.html must not keep the file name in the API URL.
+const BASE = location.pathname.replace(/\/index\.html?$/i, '').replace(/\/+$/, '');
 
 function apiUrl(path) {
   return BASE + (path.charAt(0) === '/' ? path : '/' + path);
@@ -43,6 +45,21 @@ function showApp(email) {
   $('appView').hidden = false;
   $('who').hidden = false;
   $('whoEmail').textContent = email || '';
+}
+
+// Shows which page code and which server code are running, so an old cached
+// page or an add-on that was not rebuilt is visible at once.
+async function showVersion() {
+  const el = $('serverInfo');
+  if (!el) return;
+  el.textContent = `หน้าเว็บ ${PAGE_VERSION} · กำลังถามเวอร์ชันเซิร์ฟเวอร์...`;
+  try {
+    const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+    const data = await res.json();
+    el.textContent = `หน้าเว็บ ${PAGE_VERSION} · เซิร์ฟเวอร์ ${data.version || '?'}`;
+  } catch (_err) {
+    el.textContent = `หน้าเว็บ ${PAGE_VERSION} · ต่อเซิร์ฟเวอร์ไม่ได้`;
+  }
 }
 
 async function loadPhotos(reset = true) {
@@ -249,20 +266,39 @@ document.querySelectorAll('.tab').forEach((tab) => {
   });
 });
 
+const AUTH_ERRORS = {
+  400: 'ข้อมูลไม่ถูกต้อง (อีเมล หรือรหัสผ่านสั้นกว่า 8 ตัวอักษร)',
+  401: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  409: 'อีเมลนี้สมัครไว้แล้ว กดแท็บ “เข้าสู่ระบบ” แล้วลองอีกครั้ง',
+};
+
 $('authForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   const email = $('email').value.trim();
   const password = $('password').value;
+  const path = `/api/auth/${mode === 'login' ? 'login' : 'register'}`;
+  const url = apiUrl(path);
   $('authSubmit').disabled = true;
   setMsg('');
   try {
-    const res = await fetch(apiUrl(`/api/auth/${mode === 'login' ? 'login' : 'register'}`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+    } catch (err) {
+      setMsg(`ต่อเซิร์ฟเวอร์ไม่ได้: ${url} (${err.message})`);
+      return;
+    }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `ไม่สำเร็จ (HTTP ${res.status})`);
+    if (!res.ok) {
+      const known = AUTH_ERRORS[res.status];
+      const detail = data.error ? ` — ${data.error}` : '';
+      setMsg(known || `ไม่สำเร็จ (HTTP ${res.status}) ที่ ${url}${detail}`);
+      return;
+    }
     token = data.token;
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(EMAIL_KEY, data.user.email);
@@ -306,6 +342,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 (async function start() {
+  showVersion();
   if (!token) return showAuth();
   const res = await api('/api/me');
   if (!res.ok) return logout();
