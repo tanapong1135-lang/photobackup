@@ -40,6 +40,19 @@ const MIME_BY_EXT = {
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(MEDIA_DIR, { recursive: true });
+
+// The media folder can be a read-only mount when the add-on maps it wrong.
+// Say it in the log at start, so the cause is visible without an upload.
+function checkWritable(dir, label) {
+  const probe = path.join(dir, `.write-test-${process.pid}`);
+  try {
+    fs.writeFileSync(probe, 'ok');
+    fs.rmSync(probe, { force: true });
+    console.log(`[photobackup] ${label} folder is writable: ${dir}`);
+  } catch (err) {
+    console.error(`[photobackup] ${label} folder is NOT writable: ${dir} (${err.code || err.message})`);
+  }
+}
 const store = new Store(path.join(DATA_DIR, 'db.json')).load();
 
 // ---------- helpers ----------
@@ -175,7 +188,18 @@ async function handleUpload(req, res, url, user) {
   const fileName = `${sha.slice(0, 8)}${ext || extFromMime}`;
   const relPath = path.posix.join(relDir, fileName);
   const target = path.join(MEDIA_DIR, relPath);
-  const tmp = path.join(DATA_DIR, `upload-${sha.slice(0, 12)}.part`);
+  // The temp file must be on the same filesystem as the target. In Home Assistant
+  // /data and /media are separate mounts, and rename() across mounts fails with
+  // EXDEV. So the .part file goes next to the target, inside the media folder.
+  const tmp = `${target}.part`;
+
+  try {
+    await fsp.mkdir(path.dirname(target), { recursive: true });
+  } catch (err) {
+    req.resume();
+    console.error('[photobackup] cannot create media folder:', err.code || err.message);
+    return fail(res, 500, `cannot create media folder (${err.code || 'error'})`);
+  }
 
   let size = 0;
   const hash = crypto.createHash('sha256');
@@ -203,12 +227,17 @@ async function handleUpload(req, res, url, user) {
   }
 
   try {
-    await fsp.mkdir(path.dirname(target), { recursive: true });
     await fsp.rename(tmp, target);
   } catch (err) {
-    await fsp.rm(tmp, { force: true });
-    console.error('[photobackup] could not store file:', err.message);
-    return fail(res, 500, 'could not store file');
+    try {
+      // Fallback for a different mount or a filesystem without rename support.
+      await fsp.copyFile(tmp, target);
+      await fsp.rm(tmp, { force: true });
+    } catch (err2) {
+      await fsp.rm(tmp, { force: true });
+      console.error('[photobackup] could not store file:', err2.code || err2.message);
+      return fail(res, 500, `could not store file (${err2.code || 'error'})`);
+    }
   }
 
   const photo = store.addPhoto({
@@ -333,7 +362,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    if (pathname === '/api/health') return json(res, 200, { ok: true, version: '0.1.2' });
+    if (pathname === '/api/health') return json(res, 200, { ok: true, version: '0.1.3' });
     if (pathname === '/api/auth/register' && method === 'POST') return await handleRegister(req, res);
     if (pathname === '/api/auth/login' && method === 'POST') return await handleLogin(req, res);
 
@@ -381,6 +410,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`[photobackup] listening on 0.0.0.0:${PORT}`);
+  checkWritable(MEDIA_DIR, 'media');
   console.log(`[photobackup] media folder: ${MEDIA_DIR}`);
   console.log(`[photobackup] data folder: ${DATA_DIR}`);
 });

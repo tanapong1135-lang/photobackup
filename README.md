@@ -104,7 +104,7 @@ No npm dependencies. Node 18 or newer.
 The app is not the cause. Check these in order:
 
 1. On the phone, open a browser and go to `http://<HA-IP>:8099/api/health`. You must see
-   `{"ok":true,"version":"0.1.2"}`.
+   `{"ok":true,"version":"0.1.3"}`.
 2. If the browser fails too, open Home Assistant > **Settings > Add-ons > Photo Backup**.
    The add-on must be **installed** and **Started**.
 3. Open its **Log** tab. It must show `[photobackup] listening on 0.0.0.0:8099`.
@@ -115,6 +115,16 @@ The app is not the cause. Check these in order:
 
 The APK alone does nothing: the add-on must run first, because it holds the account and the
 photo folder.
+
+## Upload says "could not store file"
+
+The add-on could not write the file into the media folder. Check these:
+
+1. Home Assistant > **Settings > Add-ons > Photo Backup > Configuration**. The `map`
+   section must map `media` with `read_only: false`.
+2. Open the **Log** tab. It must show `[photobackup] media folder is writable:
+   /media/photobackup`. If it shows `NOT writable`, the folder is read-only.
+3. The error text ends with a short code in brackets, for example `(EACCES)`. Send that code.
 
 ## If the app stops
 
