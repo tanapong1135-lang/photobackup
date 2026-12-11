@@ -43,8 +43,8 @@ cd android-app
 ```
 
 The APK is at `app/build/outputs/apk/debug/app-debug.apk`. A built copy is also in
-`dist/photo-backup-0.1.2-debug.apk`. Install it on the phone (copy the file, or
-`adb install -r dist/photo-backup-0.1.2-debug.apk`). The phone must allow install from
+`dist/photo-backup-0.1.3-debug.apk`. Install it on the phone (copy the file, or
+`adb install -r dist/photo-backup-0.1.3-debug.apk`). The phone must allow install from
 unknown sources. Debug builds are signed with the same debug key, so a new build installs
 over the old one.
 
@@ -104,7 +104,7 @@ No npm dependencies. Node 18 or newer.
 The app is not the cause. Check these in order:
 
 1. On the phone, open a browser and go to `http://<HA-IP>:8099/api/health`. You must see
-   `{"ok":true,"version":"0.1.1"}`.
+   `{"ok":true,"version":"0.1.2"}`.
 2. If the browser fails too, open Home Assistant > **Settings > Add-ons > Photo Backup**.
    The add-on must be **installed** and **Started**.
 3. Open its **Log** tab. It must show `[photobackup] listening on 0.0.0.0:8099`.
@@ -118,7 +118,7 @@ photo folder.
 
 ## If the app stops
 
-Version 0.1.1 saves the last crash and shows it on the next start.
+Version 0.1.1 and newer save the last crash and show it on the next start.
 
 1. Open the app. If it closed by itself before, a box **แอปหยุดทำงานครั้งล่าสุด** shows the
    error text.

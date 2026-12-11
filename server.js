@@ -333,7 +333,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
-    if (pathname === '/api/health') return json(res, 200, { ok: true, version: '0.1.1' });
+    if (pathname === '/api/health') return json(res, 200, { ok: true, version: '0.1.2' });
     if (pathname === '/api/auth/register' && method === 'POST') return await handleRegister(req, res);
     if (pathname === '/api/auth/login' && method === 'POST') return await handleLogin(req, res);
 

@@ -1,5 +1,5 @@
 name: "Photo Backup"
-version: "0.1.1"
+version: "0.1.2"
 slug: "photobackup"
 description: "Photo and video backup server for the Photo Backup Android app. Files are saved in the Home Assistant media folder."
 url: "https://github.com/tanapong1135-lang/photobackup"
